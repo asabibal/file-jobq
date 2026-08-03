@@ -1,0 +1,5 @@
+# File Job Queue defaults
+queue_dir: .jobq
+lock_timeout: 5
+retry_limit: 3
+done_keep_days: 7
