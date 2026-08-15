@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+REPO_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd)
+
+# shellcheck source=../lib/jobq.sh
+. "$REPO_ROOT/lib/jobq.sh"
+
+CONFIG_FILE=${JOBQ_CONFIG:-$REPO_ROOT/config/jobq.yml}
+jobq_load_config "$CONFIG_FILE"
+
+usage() {
+  cat <<'USAGE'
+usage: jobq <command> [arguments]
+
+commands:
+  init                 create queue directories
+  add <command>        add a pending job
+  claim [worker]       claim the next pending job
+  done <id>            mark a claimed job done
+  fail <id> [reason]   mark a claimed job failed
+  status <id>          show state and command
+  list                 show counts by state
+USAGE
+}
+
+if [ "$#" -eq 0 ]; then
+  usage
+  exit 2
+fi
+
+command=$1
+shift
+
+case "$command" in
+  init)
+    jobq_ensure_dirs
+    printf 'queue ready: %s\n' "$QUEUE_DIR"
+    ;;
+  add) jobq_add "$@" ;;
+  claim) jobq_claim "${1:-${USER:-worker}}" ;;
+  done) jobq_done "${1:-}" ;;
+  fail) jobq_fail "${1:-}" "${2:-manual fail}" ;;
+  status) jobq_status "${1:-}" ;;
+  list) jobq_list ;;
+  *)
+    usage
+    exit 2
+    ;;
+esac
